@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2009 Toyota Corolla - Maintenance Tracker</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --card-hover: #222632;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --orange: #f97316;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --border: #2d3348;
+    --input-bg: #151822;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 0;
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .car-icon {
+    font-size: 48px;
+    filter: drop-shadow(0 0 12px rgba(59,130,246,0.4));
+  }
+  .header-info h1 {
+    font-size: 26px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header-info p { color: var(--text-dim); font-size: 14px; margin-top: 2px; }
+  .header-stats {
+    margin-left: auto;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 18px;
+    text-align: center;
+    min-width: 110px;
+  }
+  .stat-box .val { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat-box .lbl { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Mileage input */
+  .mileage-bar {
+    max-width: 1200px;
+    margin: 16px auto 0;
+    padding: 0 24px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .mileage-bar label { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .mileage-bar input {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: var(--text);
+    font-size: 16px;
+    width: 160px;
+  }
+  .mileage-bar input:focus { outline: none; border-color: var(--accent); }
+  .btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover { background: #16a34a; }
+
+  /* Main layout */
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+  .tab {
+    padding: 10px 24px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Schedule Table */
+  .schedule-grid {
+    display: grid;
+    gap: 12px;
+  }
+  .schedule-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 44px 1fr auto auto auto;
+    align-items: center;
+    gap: 16px;
+    transition: background 0.2s;
+  }
+  .schedule-card:hover { background: var(--card-hover); }
+  .schedule-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .schedule-info h3 { font-size: 15px; font-weight: 600; }
+  .schedule-info p { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .schedule-interval {
+    font-size: 13px;
+    color: var(--text-dim);
+    text-align: center;
+    min-width: 100px;
+  }
+  .schedule-interval strong { display: block; color: var(--text); }
+  .status-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .status-good { background: rgba(34,197,94,0.15); color: var(--green); }
+  .status-soon { background: rgba(234,179,8,0.15); color: var(--yellow); }
+  .status-due { background: rgba(249,115,22,0.15); color: var(--orange); }
+  .status-overdue { background: rgba(239,68,68,0.15); color: var(--red); }
+
+  /* Log form */
+  .log-form {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .log-form h2 { font-size: 18px; margin-bottom: 16px; }
+  .form-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 150px;
+  }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select, .form-group textarea {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-size: 14px;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .form-group select { cursor: pointer; }
+  .form-group select option { background: var(--card); }
+
+  /* History list */
+  .history-list { display: grid; gap: 8px; }
+  .history-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    align-items: center;
+    gap: 16px;
+  }
+  .history-item .hi-part { font-weight: 600; font-size: 14px; }
+  .history-item .hi-date { font-size: 13px; color: var(--text-dim); }
+  .history-item .hi-miles { font-size: 13px; color: var(--accent); }
+  .history-item .hi-cost { font-size: 13px; color: var(--green); }
+  .history-item .hi-note { font-size: 12px; color: var(--text-dim); grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+  .delete-btn:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+
+  /* Alerts panel */
+  .alerts-grid { display: grid; gap: 12px; }
+  .alert-card {
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .alert-card.alert-red { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); }
+  .alert-card.alert-orange { background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.3); }
+  .alert-card.alert-yellow { background: rgba(234,179,8,0.1); border: 1px solid rgba(234,179,8,0.3); }
+  .alert-card.alert-green { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); }
+  .alert-icon { font-size: 28px; }
+  .alert-text h3 { font-size: 14px; font-weight: 600; }
+  .alert-text p { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  /* Parts reference */
+  .parts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .part-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    transition: all 0.2s;
+  }
+  .part-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .part-card h3 { font-size: 15px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .part-card .part-detail { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+  .part-card .part-detail strong { color: var(--text); }
+
+  /* Cost summary */
+  .cost-summary {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .cost-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .cost-row:last-child { border-bottom: none; font-weight: 700; font-size: 16px; color: var(--accent); }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-dim);
+  }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    width: 90%;
+    max-width: 420px;
+  }
+  .modal h2 { margin-bottom: 16px; font-size: 18px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  @media (max-width: 768px) {
+    .schedule-card { grid-template-columns: 1fr; gap: 8px; }
+    .history-item { grid-template-columns: 1fr 1fr; }
+    .header-stats { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="car-icon">&#128663;</div>
+    <div class="header-info">
+      <h1>2009 Toyota Corolla</h1>
+      <p>1.8L 4-Cylinder (2ZR-FE) &bull; Maintenance Tracker</p>
+    </div>
+    <div class="header-stats">
+      <div class="stat-box">
+        <div class="val" id="statMileage">--</div>
+        <div class="lbl">Current Miles</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" id="statRecords">0</div>
+        <div class="lbl">Records</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" id="statSpent">$0</div>
+        <div class="lbl">Total Spent</div>
+      </div>
+    </div>
+  </div>
+  <div class="mileage-bar">
+    <label>Current Odometer:</label>
+    <input type="number" id="currentMileage" placeholder="e.g. 150000">
+    <button class="btn btn-primary" onclick="saveMileage()">Update Mileage</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('schedule')">Maintenance Schedule</button>
+    <button class="tab" onclick="switchTab('log')">Service Log</button>
+    <button class="tab" onclick="switchTab('alerts')">Alerts</button>
+    <button class="tab" onclick="switchTab('parts')">Parts Reference</button>
+  </div>
+
+  <!-- SCHEDULE TAB -->
+  <div class="tab-panel active" id="panel-schedule">
+    <div class="schedule-grid" id="scheduleGrid"></div>
+  </div>
+
+  <!-- LOG TAB -->
+  <div class="tab-panel" id="panel-log">
+    <div class="log-form">
+      <h2>Record a Service</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Service Type</label>
+          <select id="logType">
+            <option value="Engine Oil & Filter">Engine Oil & Filter</option>
+            <option value="Air Filter">Air Filter</option>
+            <option value="Cabin Air Filter">Cabin Air Filter</option>
+            <option value="Spark Plugs">Spark Plugs</option>
+            <option value="Transmission Fluid">Transmission Fluid</option>
+            <option value="Coolant">Coolant</option>
+            <option value="Brake Fluid">Brake Fluid</option>
+            <option value="Brake Pads - Front">Brake Pads - Front</option>
+            <option value="Brake Pads - Rear">Brake Pads - Rear</option>
+            <option value="Brake Rotors - Front">Brake Rotors - Front</option>
+            <option value="Brake Rotors - Rear">Brake Rotors - Rear</option>
+            <option value="Battery">Battery</option>
+            <option value="Tires">Tires</option>
+            <option value="Tire Rotation">Tire Rotation</option>
+            <option value="Wheel Alignment">Wheel Alignment</option>
+            <option value="Serpentine Belt">Serpentine Belt</option>
+            <option value="Timing Chain">Timing Chain</option>
+            <option value="Water Pump">Water Pump</option>
+            <option value="Alternator">Alternator</option>
+            <option value="Starter Motor">Starter Motor</option>
+            <option value="Wiper Blades">Wiper Blades</option>
+            <option value="PCV Valve">PCV Valve</option>
+            <option value="Oxygen Sensor">Oxygen Sensor</option>
+            <option value="Suspension Struts">Suspension Struts</option>
+            <option value="CV Axle">CV Axle</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="logDate">
+        </div>
+        <div class="form-group">
+          <label>Mileage at Service</label>
+          <input type="number" id="logMileage" placeholder="e.g. 148000">
+        </div>
+        <div class="form-group">
+          <label>Cost ($)</label>
+          <input type="number" id="logCost" placeholder="0.00" step="0.01">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:3">
+          <label>Notes (optional)</label>
+          <input type="text" id="logNotes" placeholder="Brand, part number, shop name, etc.">
+        </div>
+        <div class="form-group" style="flex:0; align-self: flex-end;">
+          <button class="btn btn-green" onclick="addLog()">Add Record</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cost-summary" id="costSummary"></div>
+    <h3 style="margin-bottom:12px; font-size:16px;">Service History</h3>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <!-- ALERTS TAB -->
+  <div class="tab-panel" id="panel-alerts">
+    <div class="alerts-grid" id="alertsGrid"></div>
+  </div>
+
+  <!-- PARTS TAB -->
+  <div class="tab-panel" id="panel-parts">
+    <div class="parts-grid" id="partsGrid"></div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <h2 id="confirmTitle">Confirm</h2>
+    <p id="confirmMsg"></p>
+    <div class="modal-actions">
+      <button class="btn" style="background:var(--border);color:var(--text)" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="confirmBtn" onclick="confirmAction()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const MAINTENANCE_SCHEDULE = [
+  { id: 'oil',        name: 'Engine Oil & Filter',  icon: '&#128167;', color: '#3b82f6', intervalMiles: 5000,   intervalMonths: 6,   desc: 'Use 0W-20 or 5W-20 synthetic oil' },
+  { id: 'air',        name: 'Air Filter',           icon: '&#127744;', color: '#06b6d4', intervalMiles: 30000,  intervalMonths: 24,  desc: 'Engine intake air filter' },
+  { id: 'cabin',      name: 'Cabin Air Filter',     icon: '&#129697;', color: '#8b5cf6', intervalMiles: 25000,  intervalMonths: 12,  desc: 'Located behind the glove box' },
+  { id: 'spark',      name: 'Spark Plugs',          icon: '&#9889;',   color: '#eab308', intervalMiles: 60000,  intervalMonths: 60,  desc: 'Iridium or platinum recommended' },
+  { id: 'trans',      name: 'Transmission Fluid',   icon: '&#9881;',   color: '#f97316', intervalMiles: 60000,  intervalMonths: 48,  desc: 'Toyota ATF WS for automatic' },
+  { id: 'coolant',    name: 'Coolant',              icon: '&#10052;',  color: '#14b8a6', intervalMiles: 50000,  intervalMonths: 48,  desc: 'Toyota Super Long Life Coolant' },
+  { id: 'brakefluid', name: 'Brake Fluid',          icon: '&#128375;', color: '#ec4899', intervalMiles: 30000,  intervalMonths: 36,  desc: 'DOT 3 brake fluid, flush and replace' },
+  { id: 'brakefront', name: 'Brake Pads - Front',   icon: '&#128711;', color: '#ef4444', intervalMiles: 40000,  intervalMonths: 36,  desc: 'Ceramic pads recommended' },
+  { id: 'brakerear',  name: 'Brake Pads - Rear',    icon: '&#128711;', color: '#dc2626', intervalMiles: 50000,  intervalMonths: 48,  desc: 'Rear pads wear slower typically' },
+  { id: 'tirerotate', name: 'Tire Rotation',        icon: '&#128258;', color: '#22c55e', intervalMiles: 7500,   intervalMonths: 6,   desc: 'Rotate every other oil change' },
+  { id: 'serpentine', name: 'Serpentine Belt',       icon: '&#128296;', color: '#a855f7', intervalMiles: 75000,  intervalMonths: 60,  desc: 'Inspect for cracks and wear' },
+  { id: 'battery',    name: 'Battery',              icon: '&#128267;', color: '#84cc16', intervalMiles: 50000,  intervalMonths: 48,  desc: 'Group size 35, 500+ CCA' },
+  { id: 'wipers',     name: 'Wiper Blades',         icon: '&#127783;', color: '#64748b', intervalMiles: 15000,  intervalMonths: 12,  desc: '26" driver / 16" passenger' },
+  { id: 'pcv',        name: 'PCV Valve',            icon: '&#128168;', color: '#78716c', intervalMiles: 60000,  intervalMonths: 60,  desc: 'Positive crankcase ventilation' },
+];
+
+const PARTS_REFERENCE = [
+  { name: 'Engine Oil',         specs: '4.4 quarts (with filter)', type: '0W-20 or 5W-20 Full Synthetic', oem: 'Toyota 00279-0WQTE', aftermarket: 'Mobil 1, Castrol Edge, Pennzoil Ultra Platinum' },
+  { name: 'Oil Filter',         specs: 'Spin-on type', type: 'Standard', oem: 'Toyota 90915-YZZF1', aftermarket: 'Fram PH4967, Mobil 1 M1-108A, Wix 51394' },
+  { name: 'Air Filter',         specs: 'Panel type', type: 'Engine air filter', oem: 'Toyota 17801-21050', aftermarket: 'K&N 33-2360, Fram CA10190, Wix 49018' },
+  { name: 'Cabin Air Filter',   specs: 'Behind glove box', type: 'Particulate filter', oem: 'Toyota 87139-YZZ08', aftermarket: 'EPAuto CP285, Fram CF10285' },
+  { name: 'Spark Plugs',        specs: '4 required, gap 0.043"', type: 'Iridium', oem: 'Denso SK16R11 (90080-91180)', aftermarket: 'NGK Iridium IX ILKAR7B11' },
+  { name: 'Brake Pads Front',   specs: 'Ceramic recommended', type: 'Disc brake pads', oem: 'Toyota 04465-02220', aftermarket: 'Akebono ACT1210, Bosch BC1210' },
+  { name: 'Brake Pads Rear',    specs: 'Ceramic or semi-metallic', type: 'Disc brake pads', oem: 'Toyota 04466-02181', aftermarket: 'Akebono ACT1354, Bosch BC1354' },
+  { name: 'Serpentine Belt',    specs: '6-rib, ~85 inches', type: 'Drive belt', oem: 'Toyota 90916-02631', aftermarket: 'Gates K060841, Continental 6K841' },
+  { name: 'Coolant',            specs: '6.4 quart capacity', type: 'Pre-diluted 50/50', oem: 'Toyota Super Long Life (pink)', aftermarket: 'Zerex Asian Vehicle (red)' },
+  { name: 'Transmission Fluid', specs: '3.2 qt (drain & fill)', type: 'ATF WS (auto), GL-4 75W-90 (manual)', oem: 'Toyota ATF WS 00289-ATFWS', aftermarket: 'Idemitsu ATF Type TLS-LV' },
+  { name: 'Brake Fluid',        specs: 'DOT 3', type: 'Hydraulic brake fluid', oem: 'Toyota DOT 3 08882-01005', aftermarket: 'Prestone DOT 3, Valvoline DOT 3/4' },
+  { name: 'Battery',            specs: 'Group 35, 500+ CCA', type: '12V automotive', oem: 'Toyota TrueStart', aftermarket: 'Interstate MT-35, Optima 35 RedTop' },
+  { name: 'Wiper Blades',       specs: 'Driver: 26" / Passenger: 16"', type: 'Beam or hybrid', oem: 'Toyota OEM', aftermarket: 'Bosch Icon, Rain-X Latitude' },
+  { name: 'Tire Size',          specs: '195/65R15 or 205/55R16', type: 'All-season recommended', oem: 'Varies', aftermarket: 'Michelin Defender, Continental TrueContact, Bridgestone Turanza' },
+];
+
+// ===================== STATE =====================
+let state = loadState();
+
+function defaultState() {
+  return {
+    currentMileage: 0,
+    logs: [],  // { id, type, date, mileage, cost, notes }
+  };
+}
+
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem('corolla2009'));
+    if (s && typeof s === 'object') return { ...defaultState(), ...s };
+  } catch(e) {}
+  return defaultState();
+}
+
+function saveState() {
+  localStorage.setItem('corolla2009', JSON.stringify(state));
+}
+
+// ===================== TABS =====================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+  if (name === 'schedule') renderSchedule();
+  if (name === 'log') renderLog();
+  if (name === 'alerts') renderAlerts();
+  if (name === 'parts') renderParts();
+}
+
+// ===================== MILEAGE =====================
+function saveMileage() {
+  const v = parseInt(document.getElementById('currentMileage').value);
+  if (!v || v < 0) return alert('Please enter a valid mileage.');
+  state.currentMileage = v;
+  saveState();
+  refreshAll();
+}
+
+// ===================== SCHEDULE =====================
+function getLastService(typeName) {
+  const matches = state.logs.filter(l => l.type === typeName);
+  if (!matches.length) return null;
+  matches.sort((a, b) => b.mileage - a.mileage);
+  return matches[0];
+}
+
+function getStatus(item) {
+  const last = getLastService(item.name);
+  if (!state.currentMileage) return { status: 'unknown', text: 'Set mileage', class: '' };
+  if (!last) return { status: 'unknown', text: 'No record', class: 'status-due' };
+  const milesSince = state.currentMileage - last.mileage;
+  const ratio = milesSince / item.intervalMiles;
+  if (ratio >= 1.1) return { status: 'overdue', text: `${(milesSince - item.intervalMiles).toLocaleString()} mi overdue`, class: 'status-overdue' };
+  if (ratio >= 1.0) return { status: 'due', text: 'Due now', class: 'status-due' };
+  if (ratio >= 0.8) return { status: 'soon', text: `${(item.intervalMiles - milesSince).toLocaleString()} mi left`, class: 'status-soon' };
+  return { status: 'good', text: `${(item.intervalMiles - milesSince).toLocaleString()} mi left`, class: 'status-good' };
+}
+
+function renderSchedule() {
+  const grid = document.getElementById('scheduleGrid');
+  grid.innerHTML = MAINTENANCE_SCHEDULE.map(item => {
+    const last = getLastService(item.name);
+    const st = getStatus(item);
+    const lastText = last ? `Last: ${last.date} at ${last.mileage.toLocaleString()} mi` : 'No service recorded';
+    return `
+      <div class="schedule-card">
+        <div class="schedule-icon" style="background:${item.color}22;color:${item.color}">${item.icon}</div>
+        <div class="schedule-info">
+          <h3>${item.name}</h3>
+          <p>${item.desc} &bull; ${lastText}</p>
+        </div>
+        <div class="schedule-interval">
+          <strong>Every ${item.intervalMiles.toLocaleString()} mi</strong>
+          or ${item.intervalMonths} months
+        </div>
+        <span class="status-badge ${st.class}">${st.text}</span>
+        <button class="btn btn-sm btn-primary" onclick="quickLog('${item.name}')">Log Service</button>
+      </div>`;
+  }).join('');
+}
+
+function quickLog(typeName) {
+  switchTabDirect('log');
+  document.getElementById('logType').value = typeName;
+  document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('logMileage').value = state.currentMileage || '';
+  document.getElementById('logMileage').focus();
+}
+
+function switchTabDirect(name) {
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.textContent.toLowerCase().includes(name));
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+// ===================== LOG =====================
+function addLog() {
+  const type = document.getElementById('logType').value;
+  const date = document.getElementById('logDate').value;
+  const mileage = parseInt(document.getElementById('logMileage').value);
+  const cost = parseFloat(document.getElementById('logCost').value) || 0;
+  const notes = document.getElementById('logNotes').value.trim();
+
+  if (!date) return alert('Please enter a date.');
+  if (!mileage || mileage < 0) return alert('Please enter a valid mileage.');
+
+  state.logs.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    type, date, mileage, cost, notes
+  });
+
+  // Auto-update mileage if this service was done at a higher mileage
+  if (mileage > state.currentMileage) {
+    state.currentMileage = mileage;
+    document.getElementById('currentMileage').value = mileage;
+  }
+
+  saveState();
+  // Clear form
+  document.getElementById('logCost').value = '';
+  document.getElementById('logNotes').value = '';
+  renderLog();
+  refreshStats();
+}
+
+let pendingDeleteId = null;
+
+function deleteLog(id) {
+  pendingDeleteId = id;
+  const log = state.logs.find(l => l.id === id);
+  document.getElementById('confirmMsg').textContent = `Delete "${log.type}" service on ${log.date}?`;
+  document.getElementById('confirmModal').classList.add('open');
+}
+
+function confirmAction() {
+  if (pendingDeleteId) {
+    state.logs = state.logs.filter(l => l.id !== pendingDeleteId);
+    saveState();
+    pendingDeleteId = null;
+    closeModal();
+    renderLog();
+    refreshStats();
+  }
+}
+
+function closeModal() {
+  document.getElementById('confirmModal').classList.remove('open');
+  pendingDeleteId = null;
+}
+
+function renderLog() {
+  const list = document.getElementById('historyList');
+  const sorted = [...state.logs].sort((a, b) => b.date.localeCompare(a.date) || b.mileage - a.mileage);
+
+  if (!sorted.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">&#128203;</div><p>No service records yet. Add your first one above!</p></div>`;
+  } else {
+    list.innerHTML = sorted.map(l => `
+      <div class="history-item">
+        <div class="hi-part">${l.type}</div>
+        <div class="hi-date">${formatDate(l.date)}</div>
+        <div class="hi-miles">${l.mileage.toLocaleString()} mi</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="hi-cost">${l.cost ? '$' + l.cost.toFixed(2) : '--'}</div>
+          <button class="delete-btn" onclick="deleteLog('${l.id}')" title="Delete">&#128465;</button>
+        </div>
+        ${l.notes ? `<div class="hi-note">${escapeHtml(l.notes)}</div>` : ''}
+      </div>`).join('');
+  }
+
+  // Cost summary
+  const summary = document.getElementById('costSummary');
+  const costByType = {};
+  let total = 0;
+  sorted.forEach(l => {
+    if (l.cost) {
+      costByType[l.type] = (costByType[l.type] || 0) + l.cost;
+      total += l.cost;
+    }
+  });
+  const entries = Object.entries(costByType).sort((a, b) => b[1] - a[1]);
+  if (entries.length) {
+    summary.innerHTML = `<h3 style="margin-bottom:12px;font-size:16px;">Cost Summary</h3>` +
+      entries.map(([k, v]) => `<div class="cost-row"><span>${k}</span><span>$${v.toFixed(2)}</span></div>`).join('') +
+      `<div class="cost-row"><span>Total</span><span>$${total.toFixed(2)}</span></div>`;
+    summary.style.display = 'block';
+  } else {
+    summary.style.display = 'none';
+  }
+}
+
+// ===================== ALERTS =====================
+function renderAlerts() {
+  const grid = document.getElementById('alertsGrid');
+  if (!state.currentMileage) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">&#128232;</div><p>Set your current mileage to see maintenance alerts.</p></div>`;
+    return;
+  }
+
+  const alerts = [];
+  MAINTENANCE_SCHEDULE.forEach(item => {
+    const st = getStatus(item);
+    const last = getLastService(item.name);
+    let cls, icon, detail;
+
+    if (st.status === 'overdue') {
+      cls = 'alert-red'; icon = '&#9888;&#65039;';
+      const over = state.currentMileage - (last ? last.mileage : 0) - item.intervalMiles;
+      detail = `Overdue by ${over.toLocaleString()} miles. Service immediately.`;
+      alerts.push({ priority: 0, html: makeAlert(cls, icon, item.name, detail) });
+    } else if (st.status === 'due') {
+      cls = 'alert-orange'; icon = '&#128276;';
+      detail = 'Due now. Schedule service soon.';
+      alerts.push({ priority: 1, html: makeAlert(cls, icon, item.name, detail) });
+    } else if (st.status === 'soon') {
+      const milesLeft = item.intervalMiles - (state.currentMileage - (last ? last.mileage : 0));
+      cls = 'alert-yellow'; icon = '&#128312;';
+      detail = `Coming up in ${milesLeft.toLocaleString()} miles.`;
+      alerts.push({ priority: 2, html: makeAlert(cls, icon, item.name, detail) });
+    } else if (st.status === 'unknown' && !last) {
+      cls = 'alert-orange'; icon = '&#10067;';
+      detail = 'No service record found. Consider checking or logging this service.';
+      alerts.push({ priority: 1.5, html: makeAlert(cls, icon, item.name, detail) });
+    }
+  });
+
+  alerts.sort((a, b) => a.priority - b.priority);
+
+  if (!alerts.length) {
+    grid.innerHTML = `<div class="alert-card alert-green"><div class="alert-icon">&#9989;</div><div class="alert-text"><h3>All Good!</h3><p>No maintenance items are due at this time.</p></div></div>`;
+  } else {
+    grid.innerHTML = alerts.map(a => a.html).join('');
+  }
+}
+
+function makeAlert(cls, icon, name, detail) {
+  return `<div class="alert-card ${cls}"><div class="alert-icon">${icon}</div><div class="alert-text"><h3>${name}</h3><p>${detail}</p></div></div>`;
+}
+
+// ===================== PARTS =====================
+function renderParts() {
+  const grid = document.getElementById('partsGrid');
+  grid.innerHTML = PARTS_REFERENCE.map(p => `
+    <div class="part-card">
+      <h3>${p.name}</h3>
+      <div class="part-detail">
+        <strong>Spec:</strong> ${p.specs}<br>
+        <strong>Type:</strong> ${p.type}<br>
+        <strong>OEM #:</strong> ${p.oem}<br>
+        <strong>Aftermarket:</strong> ${p.aftermarket}
+      </div>
+    </div>`).join('');
+}
+
+// ===================== HELPERS =====================
+function formatDate(d) {
+  const [y, m, day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${months[parseInt(m)-1]} ${parseInt(day)}, ${y}`;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function refreshStats() {
+  document.getElementById('statMileage').textContent = state.currentMileage ? state.currentMileage.toLocaleString() : '--';
+  document.getElementById('statRecords').textContent = state.logs.length;
+  const total = state.logs.reduce((s, l) => s + (l.cost || 0), 0);
+  document.getElementById('statSpent').textContent = '$' + (total ? total.toFixed(0) : '0');
+}
+
+function refreshAll() {
+  refreshStats();
+  document.getElementById('currentMileage').value = state.currentMileage || '';
+  renderSchedule();
+}
+
+// ===================== INIT =====================
+document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+refreshAll();
+renderParts();
+</script>
+</body>
+</html>
